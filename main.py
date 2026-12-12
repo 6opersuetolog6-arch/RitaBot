@@ -1,4 +1,5 @@
 import asyncio, logging, random, json
+from pathlib import Path
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import Message
@@ -23,7 +24,19 @@ START = '''Привет, Риточка! ❤️
 
 async def main():
     validate()
-    logging.basicConfig(level=getattr(logging,config.log_level.upper(),logging.INFO), format='%(asctime)s %(levelname)s %(name)s: %(message)s', handlers=[logging.FileHandler('logs/bot.log',encoding='utf-8'),logging.StreamHandler()])
+    # Создаём каталог логов до открытия FileHandler. На хостингах каталог
+    # /app/logs часто отсутствует при первом запуске контейнера.
+    log_dir = Path('logs')
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / 'bot.log'
+    logging.basicConfig(
+        level=getattr(logging, config.log_level.upper(), logging.INFO),
+        format='%(asctime)s %(levelname)s %(name)s: %(message)s',
+        handlers=[
+            logging.FileHandler(log_file, encoding='utf-8'),
+            logging.StreamHandler(),
+        ],
+    )
     await init_db()
     bot=Bot(config.bot_token); dp=Dispatcher(); dp.include_router(admin_router)
     def allowed(m): return m.from_user.id in (config.owner_id,config.recipient_id)
